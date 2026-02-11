@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Timeline Runner</title>
+<style>
+body { font-family:Arial; background:#1f2933; color:white; text-align:center; }
+.screen { display:none; }
+.active { display:block; }
+
+#game {
+ width:650px; height:350px;
+ background:#f4f1de;
+ margin:auto; position:relative;
+ overflow:hidden;
+}
+
+#player {
+ width:60px; height:30px;
+ background:#3a86ff;
+ position:absolute; left:20px; top:160px;
+}
+
+.event {
+ width:100px; height:30px;
+ position:absolute;
+ background:#2a9d8f;
+ color:white;
+ text-align:center;
+ line-height:30px;
+ font-size:12px;
+}
+
+.bad { background:#e63946; }
+</style>
+</head>
+
+<body tabindex="0">
+
+<div id="start" class="screen active">
+<h1>🏛️ Timeline Runner</h1>
+<p>Collect events in the correct historical order</p>
+<button onclick="startGame()">Start</button>
+</div>
+
+<div id="play" class="screen">
+<p>
+Points: <span id="points">0</span> |
+⭐ <span id="stars">0</span> |
+Level <span id="level">1</span> |
+⏱ <span id="time">30</span>
+</p>
+
+<div id="game">
+ <div id="player"></div>
+</div>
+</div>
+
+<div id="end" class="screen">
+<h1>Timeline Complete</h1>
+<p>Points: <span id="fp"></span></p>
+<p>Stars: <span id="fs"></span></p>
+<p>Level Reached: <span id="fl"></span></p>
+<button onclick="location.reload()">Play Again</button>
+</div>
+
+<script>
+let points=0, stars=0, level=1, time=30;
+const game=document.getElementById("game");
+const player=document.getElementById("player");
+
+const events=[
+ {name:"British Rule", good:true},
+ {name:"Japanese Occupation", good:true},
+ {name:"Independence 1957", good:true},
+ {name:"Future Event", good:false}
+];
+
+window.addEventListener("keydown",e=>{
+ if(e.key==="ArrowUp" && player.offsetTop>0)
+  player.style.top=player.offsetTop-20+"px";
+ if(e.key==="ArrowDown" && player.offsetTop<320)
+  player.style.top=player.offsetTop+20+"px";
+});
+
+function startGame(){
+ switchScreen("play");
+ spawnEvents();
+ timer=setInterval(()=>{
+  time--; timeEl.innerText=time;
+  if(time%10===0){level++; levelEl.innerText=level;}
+  if(time<=0) endGame();
+ },1000);
+}
+
+function spawnEvents(){
+ setInterval(()=>{
+  let data=events[Math.floor(Math.random()*events.length)];
+  let e=document.createElement("div");
+  e.className="event "+(data.good?"":"bad");
+  e.innerText=data.name;
+  e.style.top=Math.random()*320+"px";
+  e.style.left="650px";
+  game.appendChild(e);
+
+  let move=setInterval(()=>{
+   e.style.left=e.offsetLeft-(3+level)+"px";
+   if(e.offsetLeft<80){
+    if(collide(e)){
+     if(data.good){points+=10; stars++;}
+     else points-=5;
+     updateHUD();
+    }
+    clearInterval(move); e.remove();
+   }
+  },20);
+ },1200);
+}
+
+function collide(e){
+ return !(player.offsetLeft>e.offsetLeft+100||
+ player.offsetLeft+60<e.offsetLeft||
+ player.offsetTop>e.offsetTop+30||
+ player.offsetTop+30<e.offsetTop);
+}
+
+function updateHUD(){
+ pointsEl.innerText=points;
+ starsEl.innerText=stars;
+}
+
+function endGame(){
+ fp.innerText=points;
+ fs.innerText=stars;
+ fl.innerText=level;
+ switchScreen("end");
+}
+
+function switchScreen(id){
+ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+}
+
+const pointsEl=document.getElementById("points");
+const starsEl=document.getElementById("stars");
+const levelEl=document.getElementById("level");
+const timeEl=document.getElementById("time");
+</script>
+</body>
+</html>
